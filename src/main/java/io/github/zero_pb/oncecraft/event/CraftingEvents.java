@@ -91,6 +91,6 @@ public final class CraftingEvents {
 
     @SubscribeEvent
     public static void onRegisterCommands(RegisterCommandsEvent event) {
-        OnceCraftCommand.register(event.getDispatcher());
+        OnceCraftCommand.register(event.getDispatcher(), event.getBuildContext());
     }
 }
