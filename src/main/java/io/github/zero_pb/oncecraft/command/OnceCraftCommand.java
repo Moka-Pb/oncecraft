@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.github.zero_pb.oncecraft.data.CraftedItemsProvider;
 import io.github.zero_pb.oncecraft.data.WorldCraftedData;
+import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.item.ItemArgument;
@@ -24,13 +25,14 @@ public final class OnceCraftCommand {
     private OnceCraftCommand() {
     }
 
-    public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+    public static void register(CommandDispatcher<CommandSourceStack> dispatcher,
+                                CommandBuildContext buildContext) {
         dispatcher.register(Commands.literal("oncecraft")
                 .then(Commands.literal("list")
                         .executes(ctx -> list(ctx.getSource())))
                 .then(Commands.literal("reset")
                         .executes(ctx -> resetAll(ctx.getSource()))
-                        .then(Commands.argument("item", ItemArgument.item())
+                        .then(Commands.argument("item", ItemArgument.item(buildContext))
                                 .executes(ctx -> resetOne(ctx.getSource(),
                                         ItemArgument.getItem(ctx, "item").getItem())))));
     }
