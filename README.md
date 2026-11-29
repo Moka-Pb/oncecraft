@@ -24,15 +24,20 @@ can never be taken out of the grid.
 
 ## Configuration
 
-`config/oncecraft-common.toml`:
+`config/oncecraft-common.toml` — split into `[general]` and `[targets]`
+sections with explanatory comments, so it stays easy to edit by hand:
 
-- `targetItems` — item ids that are restricted, from any mod, block or
-  not. This is where the defaults live: a per-item list of the Mekanism /
-  AE2 machines a base normally needs only one of (ME controller, drive,
-  molecular assembler, metallurgic infuser, enrichment chamber, ...).
-  Machines that are normally built several times — inscribers, chargers,
-  factories, tanks, multiblock parts, decorative blocks — are not on the
-  list and stay freely craftable. Edit the list freely.
+- `enabled` — master switch.
+- `blockAutoCraft` — when true (default), the autocraft restrictions
+  above are active.
+- `ae2Machines` / `mekanismMachines` — the default per-item target
+  lists: the AE2 / Mekanism machines a base normally needs only one of
+  (ME controller, drive, molecular assembler, metallurgic infuser,
+  enrichment chamber, ...). Machines that are normally built several
+  times — inscribers, chargers, factories, tanks, multiblock parts,
+  decorative blocks — are not on the lists and stay freely craftable.
+- `extraItems` — your own additions: item ids restricted from any mod,
+  block or not.
 - `targetMods` — mod ids whose items are *all* restricted. Empty by
   default; add a mod id for the broad behaviour.
 - `excludePatterns` — glob patterns (`*` matches anything) over the full
@@ -40,11 +45,9 @@ can never be taken out of the grid.
   cables and Mekanism's transmitters (mechanical pipes, pressurized tubes,
   logistical transporters, thermodynamic conductors, universal cables) and
   Mekanism bins, because those are crafted in stacks.
-- `onlyBlocks` — when true (default), `targetMods` only covers block items,
-  so materials and components from those mods stay freely craftable.
-- `blockAutoCraft` — when true (default), the autocraft restrictions above
-  are active.
-- `enabled` — master switch.
+- `onlyBlocks` — when true (default), `targetMods` only covers block
+  items, so materials and components from those mods stay freely
+  craftable.
 
 ## Commands
 

@@ -16,56 +16,100 @@ import java.util.regex.Pattern;
  * <ol>
  *   <li>it does not match any {@code excludePatterns} entry (glob patterns
  *       over the full {@code modid:path} id, {@code *} matches anything), and</li>
- *   <li>either its id is listed in {@code targetItems}, or its mod id is
- *       listed in {@code targetMods} and (when {@code onlyBlocks} is on) it
- *       is a block item.</li>
+ *   <li>either its id is listed in one of the target lists
+ *       ({@code ae2Machines} / {@code mekanismMachines} / {@code extraItems}),
+ *       or its mod id is listed in {@code targetMods} and (when
+ *       {@code onlyBlocks} is on) it is a block item.</li>
  * </ol>
  *
- * <p>Defaults (v0.2.2+): an explicit per-item list in {@code targetItems}
- * naming the Mekanism / AE2 machines a base normally needs only one of.
- * Machines that are normally built several times (AE2 inscribers,
- * chargers and growth accelerators, crafting storages, decorative
- * blocks, Mekanism factories, tanks and multiblock parts) are
- * deliberately not listed, and {@code targetMods} is empty, so they stay
- * freely craftable. Cables and Mekanism transmitters remain excluded via
- * {@code excludePatterns} even when a mod id is added to
- * {@code targetMods}.
+ * <p>Defaults: an explicit per-item list naming the Mekanism / AE2
+ * machines a base normally needs only one of. Machines that are normally
+ * built several times (AE2 inscribers, chargers and growth accelerators,
+ * crafting storages, decorative blocks, Mekanism factories, tanks and
+ * multiblock parts) are deliberately not listed, and {@code targetMods}
+ * is empty, so they stay freely craftable. Cables and Mekanism
+ * transmitters remain excluded via {@code excludePatterns} even when a
+ * mod id is added to {@code targetMods}.
+ *
+ * <p>The spec is split into {@code [general]} and {@code [targets]}
+ * categories with generous comments so the generated
+ * {@code oncecraft-common.toml} stays easy to read and edit by hand.
  */
 public final class OnceCraftConfig {
     public static final ForgeConfigSpec SPEC;
-
     public static final ForgeConfigSpec.BooleanValue ENABLED;
-    public static final ForgeConfigSpec.BooleanValue ONLY_BLOCKS;
     public static final ForgeConfigSpec.BooleanValue BLOCK_AUTO_CRAFT;
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> TARGET_ITEMS_AE2;
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> TARGET_ITEMS_MEKANISM;
+    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> TARGET_ITEMS_EXTRA;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> TARGET_MODS;
-    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> TARGET_ITEMS;
     public static final ForgeConfigSpec.ConfigValue<List<? extends String>> EXCLUDE_PATTERNS;
+    public static final ForgeConfigSpec.BooleanValue ONLY_BLOCKS;
 
     static {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
 
+        // ------------------------------------------------------------------
+        // General switches
+        // ------------------------------------------------------------------
+        builder.comment(
+                "==================================================================",
+                " OnceCraft",
+                "",
+                " Machines on the target lists can be crafted only ONCE",
+                " (per player by hand, once per world for autocrafting).",
+                "",
+                " To change a target, add or remove its line in the lists",
+                " under [targets]. Item ids look like:",
+                "     \"appliedenergistics2:inscriber\"",
+                "==================================================================");
+        builder.push("general");
+
         ENABLED = builder
-                .comment("Master switch. When false, nothing is restricted.")
+                .comment("Master switch.",
+                        "true  = the restrictions below are active.",
+                        "false = nothing is restricted, as if the mod was not installed.")
                 .define("enabled", true);
 
-        TARGET_MODS = builder
-                .comment("Mod ids whose items are ALL restricted (subject to onlyBlocks and",
-                        "excludePatterns). Empty by default: the default targets are the",
-                        "per-item list in targetItems below, so machines that are normally",
-                        "built several times (inscribers, factories, multiblock parts, ...)",
-                        "stay craftable. Add a mod id here if you want the broad behaviour back.")
-                .defineList("targetMods",
-                        List.of(),
-                        o -> o instanceof String);
+        BLOCK_AUTO_CRAFT = builder
+                .comment("Also restrict autocrafting?",
+                        "",
+                        "When true, once an item has been crafted (by hand or by",
+                        "machine), AE2 pattern providers refuse to push patterns",
+                        "that would produce it again, recipe-based crafters such as",
+                        "the AE2 molecular assembler produce nothing for it, and an",
+                        "item that was made by autocrafting also blocks later",
+                        "hand crafting.")
+                .define("blockAutoCraft", true);
 
-        TARGET_ITEMS = builder
-                .comment("Item ids that are always restricted, from any mod. These apply even",
-                        "when onlyBlocks is on and the item is not a block item. Exclusions",
-                        "still win. The defaults list the Mekanism / AE2 machines that a base",
-                        "normally needs only one of; edit freely — one id per line.")
-                .defineList("targetItems",
+        builder.pop();
+
+        // ------------------------------------------------------------------
+        // Targets
+        // ------------------------------------------------------------------
+        builder.comment(
+                "==================================================================",
+                " Targets — which machines are craft-once",
+                "",
+                " One item id per line. Add a line to restrict a machine,",
+                " delete a line to allow it again. The three lists are simply",
+                " added together; they are split by mod only to keep this",
+                " file easy to read.",
+                "==================================================================");
+        builder.push("targets");
+
+        TARGET_ITEMS_AE2 = builder
+                .comment("----------------------------------------------------------",
+                        " Applied Energistics 2 — one per network is enough.",
+                        "",
+                        " NOT listed on purpose (build as many as you like):",
+                        " inscriber, charger, growth accelerator, crafting",
+                        " storages / accelerators, spatial pylons, decorative",
+                        " blocks, all cables and all cable parts (terminals,",
+                        " buses, planes, ...).",
+                        "----------------------------------------------------------")
+                .defineList("ae2Machines",
                         List.of(
-                                // Applied Energistics 2 — one per network is enough
                                 "appliedenergistics2:controller",
                                 "appliedenergistics2:drive",
                                 "appliedenergistics2:chest",
@@ -87,8 +131,21 @@ public final class OnceCraftConfig {
                                 "appliedenergistics2:crafting_unit",
                                 "appliedenergistics2:crafting_monitor",
                                 "appliedenergistics2:energy_cell",
-                                "appliedenergistics2:dense_energy_cell",
-                                // Mekanism — single-purpose processing machines
+                                "appliedenergistics2:dense_energy_cell"),
+                        o -> o instanceof String);
+
+        TARGET_ITEMS_MEKANISM = builder
+                .comment("----------------------------------------------------------",
+                        " Mekanism — single-purpose processing machines.",
+                        "",
+                        " NOT listed on purpose (build as many as you like):",
+                        " factories, energy cubes, fluid / chemical tanks,",
+                        " multiblock parts (fission reactor, turbine, boiler,",
+                        " matrix, SPS, ...), bins, and all transmitters",
+                        " (pipes / tubes / transporters / conductors / cables).",
+                        "----------------------------------------------------------")
+                .defineList("mekanismMachines",
+                        List.of(
                                 "mekanism:metallurgic_infuser",
                                 "mekanism:enrichment_chamber",
                                 "mekanism:crusher",
@@ -113,11 +170,38 @@ public final class OnceCraftConfig {
                                 "mekanism:dimensional_stabilizer"),
                         o -> o instanceof String);
 
+        TARGET_ITEMS_EXTRA = builder
+                .comment("----------------------------------------------------------",
+                        " Your own additions — any mod, block or not.",
+                        "",
+                        " Example:",
+                        "     \"somemod:some_machine\",",
+                        "----------------------------------------------------------")
+                .defineList("extraItems", List.of(), o -> o instanceof String);
+
+        TARGET_MODS = builder
+                .comment("----------------------------------------------------------",
+                        " Whole-mod targets (advanced).",
+                        "",
+                        " Mod ids written here have ALL their items restricted",
+                        " (subject to onlyBlocks and excludePatterns below).",
+                        " Empty by default — the per-item lists above are the",
+                        " normal way to choose targets.",
+                        "----------------------------------------------------------")
+                .defineList("targetMods",
+                        List.of(),
+                        o -> o instanceof String);
+
         EXCLUDE_PATTERNS = builder
-                .comment("Glob patterns over the full item id (\"modid:path\"); \"*\" matches any text.",
-                        "Matching items are never restricted. Defaults keep cables, Mekanism",
-                        "transmitters (pipes / tubes / transporters / conductors) and Mekanism bins",
-                        "craftable without limit, since they are used in stacks.")
+                .comment("----------------------------------------------------------",
+                        " Never restricted, even if listed above.",
+                        "",
+                        " Glob patterns over the full item id (\"modid:path\");",
+                        " \"*\" matches any text. The defaults keep cables,",
+                        " Mekanism transmitters (pipes / tubes / transporters /",
+                        " conductors) and Mekanism bins craftable without",
+                        " limit, since they are used in stacks.",
+                        "----------------------------------------------------------")
                 .defineList("excludePatterns",
                         List.of(
                                 "*:*cable*",
@@ -130,18 +214,14 @@ public final class OnceCraftConfig {
                         o -> o instanceof String);
 
         ONLY_BLOCKS = builder
-                .comment("When true, the targetMods rule only covers block items (placeable blocks),",
-                        "so materials and components from those mods stay freely craftable.",
-                        "Items listed in targetItems are restricted regardless of this setting.")
+                .comment("When true, the targetMods rule above only covers block items",
+                        "(placeable blocks), so materials and components from those",
+                        "mods stay freely craftable.",
+                        "Items on the target lists are restricted regardless of",
+                        "this setting.")
                 .define("onlyBlocks", true);
 
-        BLOCK_AUTO_CRAFT = builder
-                .comment("When true, autocrafting is restricted as well: once an item has been",
-                        "crafted (by hand or by machine), AE2 pattern providers refuse to push",
-                        "patterns that would produce it again, recipe-based crafters such as",
-                        "the AE2 molecular assembler produce nothing for it, and an item that",
-                        "was made by autocrafting also blocks later hand crafting.")
-                .define("blockAutoCraft", true);
+        builder.pop();
 
         SPEC = builder.build();
     }
@@ -169,10 +249,10 @@ public final class OnceCraftConfig {
                 return false;
             }
         }
-        for (String target : TARGET_ITEMS.get()) {
-            if (target.equals(full)) {
-                return true;
-            }
+        if (TARGET_ITEMS_AE2.get().contains(full)
+                || TARGET_ITEMS_MEKANISM.get().contains(full)
+                || TARGET_ITEMS_EXTRA.get().contains(full)) {
+            return true;
         }
         if (TARGET_MODS.get().contains(id.getNamespace())) {
             return !ONLY_BLOCKS.get() || item instanceof BlockItem;
