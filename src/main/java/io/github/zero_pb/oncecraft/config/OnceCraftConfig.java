@@ -21,9 +21,15 @@ import java.util.regex.Pattern;
  *       is a block item.</li>
  * </ol>
  *
- * <p>Defaults: every Mekanism / Applied Energistics 2 block item, except
- * cables and Mekanism transmitters (pipes, tubes, transporters, conductors)
- * and Mekanism bins, which are normally crafted in stacks.
+ * <p>Defaults (v0.2.2+): an explicit per-item list in {@code targetItems}
+ * naming the Mekanism / AE2 machines a base normally needs only one of.
+ * Machines that are normally built several times (AE2 inscribers,
+ * chargers and growth accelerators, crafting storages, decorative
+ * blocks, Mekanism factories, tanks and multiblock parts) are
+ * deliberately not listed, and {@code targetMods} is empty, so they stay
+ * freely craftable. Cables and Mekanism transmitters remain excluded via
+ * {@code excludePatterns} even when a mod id is added to
+ * {@code targetMods}.
  */
 public final class OnceCraftConfig {
     public static final ForgeConfigSpec SPEC;
@@ -43,17 +49,69 @@ public final class OnceCraftConfig {
                 .define("enabled", true);
 
         TARGET_MODS = builder
-                .comment("Mod ids whose items are restricted (subject to onlyBlocks and excludePatterns).",
-                        "Default: Mekanism and Applied Energistics 2.")
+                .comment("Mod ids whose items are ALL restricted (subject to onlyBlocks and",
+                        "excludePatterns). Empty by default: the default targets are the",
+                        "per-item list in targetItems below, so machines that are normally",
+                        "built several times (inscribers, factories, multiblock parts, ...)",
+                        "stay craftable. Add a mod id here if you want the broad behaviour back.")
                 .defineList("targetMods",
-                        List.of("mekanism", "appliedenergistics2"),
+                        List.of(),
                         o -> o instanceof String);
 
         TARGET_ITEMS = builder
-                .comment("Extra item ids that are always restricted, from any mod,",
-                        "e.g. \"somemod:some_machine\". These apply even when onlyBlocks is on",
-                        "and the item is not a block item. Exclusions still win.")
-                .defineList("targetItems", List.of(), o -> o instanceof String);
+                .comment("Item ids that are always restricted, from any mod. These apply even",
+                        "when onlyBlocks is on and the item is not a block item. Exclusions",
+                        "still win. The defaults list the Mekanism / AE2 machines that a base",
+                        "normally needs only one of; edit freely — one id per line.")
+                .defineList("targetItems",
+                        List.of(
+                                // Applied Energistics 2 — one per network is enough
+                                "appliedenergistics2:controller",
+                                "appliedenergistics2:drive",
+                                "appliedenergistics2:chest",
+                                "appliedenergistics2:interface",
+                                "appliedenergistics2:pattern_provider",
+                                "appliedenergistics2:molecular_assembler",
+                                "appliedenergistics2:energy_acceptor",
+                                "appliedenergistics2:vibration_chamber",
+                                "appliedenergistics2:crystal_resonance_generator",
+                                "appliedenergistics2:matter_condenser",
+                                "appliedenergistics2:security_station",
+                                "appliedenergistics2:io_port",
+                                "appliedenergistics2:storage_monitor",
+                                "appliedenergistics2:cell_workbench",
+                                "appliedenergistics2:spatial_io_port",
+                                "appliedenergistics2:spatial_anchor",
+                                "appliedenergistics2:quantum_ring",
+                                "appliedenergistics2:quantum_link_chamber",
+                                "appliedenergistics2:crafting_unit",
+                                "appliedenergistics2:crafting_monitor",
+                                "appliedenergistics2:energy_cell",
+                                "appliedenergistics2:dense_energy_cell",
+                                // Mekanism — single-purpose processing machines
+                                "mekanism:metallurgic_infuser",
+                                "mekanism:enrichment_chamber",
+                                "mekanism:crusher",
+                                "mekanism:osmium_compressor",
+                                "mekanism:combiner",
+                                "mekanism:purification_chamber",
+                                "mekanism:chemical_injection_chamber",
+                                "mekanism:electrolytic_separator",
+                                "mekanism:chemical_oxidizer",
+                                "mekanism:chemical_infuser",
+                                "mekanism:chemical_dissolution_chamber",
+                                "mekanism:chemical_washer",
+                                "mekanism:chemical_crystallizer",
+                                "mekanism:solar_neutron_activator",
+                                "mekanism:isotopic_centrifuge",
+                                "mekanism:nutritional_liquifier",
+                                "mekanism:antiprotonic_nucleosynthesizer",
+                                "mekanism:teleporter",
+                                "mekanism:digital_miner",
+                                "mekanism:formulaic_assemblicator",
+                                "mekanism:quantum_entangloporter",
+                                "mekanism:dimensional_stabilizer"),
+                        o -> o instanceof String);
 
         EXCLUDE_PATTERNS = builder
                 .comment("Glob patterns over the full item id (\"modid:path\"); \"*\" matches any text.",
